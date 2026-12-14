@@ -280,6 +280,17 @@
       font-weight: 600;
       line-height: 1.45;
     }
+    .new-day-banner .new-day-caution {
+      background: #fff6ee;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 0 0 10px;
+      color: var(--accent-dark);
+      font-size: .95rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
     .start-day-button {
       display: block;
       width: 100%;
@@ -684,14 +695,15 @@
     <header>
       <h1 id="app-title">今日のプラン＆ログ</h1>
       <p class="date" id="today"></p>
-      <p class="version" id="version-label">修正版 2026-09-23f</p>
+      <p class="version" id="version-label">修正版 2026-12-14a</p>
     </header>
 
-    <p class="open-tip" id="open-tip">チャットのプレビューではなく、ダウンロードしたファイルを Chrome で開いてください。この画面の上に「修正版 2026-09-23f」が出ていれば新しいファイルです。</p>
+    <p class="open-tip" id="open-tip">チャットのプレビューではなく、ダウンロードしたファイルを Chrome で開いてください。この画面の上に「修正版 2026-12-14a」が出ていれば新しいファイルです。</p>
     <p id="boot-status" class="status-ok" hidden>動作準備OK</p>
 
     <div id="new-day-banner" class="new-day-banner" hidden>
       <p id="new-day-message"></p>
+      <p id="new-day-caution" class="new-day-caution" hidden></p>
       <button id="start-day-button" class="start-day-button" type="button"></button>
     </div>
 
@@ -812,7 +824,7 @@
   <script>
     (function () {
       const STORAGE_KEY = "today-plan-log-items";
-      const VERSION = "修正版 2026-09-23f";
+      const VERSION = "修正版 2026-12-14a";
       const LAST_CATEGORY_KEY = "plan-log-last-category";
       const RECENT_CATEGORIES_KEY = "plan-log-recent-categories";
       const COLLAPSE_KEY = "plan-log-category-collapse";
@@ -899,6 +911,7 @@
       const doneSection = document.getElementById("done-section");
       const newDayBanner = document.getElementById("new-day-banner");
       const newDayMessage = document.getElementById("new-day-message");
+      const newDayCaution = document.getElementById("new-day-caution");
       const startDayButton = document.getElementById("start-day-button");
       const categoryPicker = document.getElementById("category-picker");
       const catSettingsToggle = document.getElementById("cat-settings-toggle");
@@ -2008,6 +2021,14 @@
         return candidates[candidates.length - 1];
       }
 
+      function dayCounts(dayKey) {
+        var day = dayKey ? store.days[dayKey] : null;
+        return {
+          todo: day && Array.isArray(day.todo) ? day.todo.length : 0,
+          done: day && Array.isArray(day.done) ? day.done.length : 0
+        };
+      }
+
       function startCalendarToday() {
         var cal = calendarTodayKey();
         var prev = store.activeDayKey;
@@ -2035,6 +2056,7 @@
         }
         var cal = calendarTodayKey();
         var active = store.activeDayKey;
+        newDayCaution.hidden = true;
         if (active === cal) {
           newDayBanner.hidden = true;
           return;
@@ -2054,6 +2076,13 @@
             formatJaMonthDay(active) +
             "分です。";
           startDayButton.textContent = formatJaMonthDay(cal) + "分を開始する";
+          var counts = dayCounts(active);
+          var prevLabel = formatJaMonthDay(active);
+          newDayCaution.textContent =
+            "⚠ 開始する前に、" + prevLabel + "分のログを確定してください（やったことの完了チェック・追加入力など）。" +
+            prevLabel + "分は現在、完了" + counts.done + "件・未完了" + counts.todo + "件です。" +
+            "開始後は" + prevLabel + "分は記録として残り、未完了は『昨日の未完了を今日へ引き継ぐ』で今日に移せます。";
+          newDayCaution.hidden = false;
         }
       }
 
@@ -3052,6 +3081,16 @@
         input.addEventListener("keypress", onEnter);
 
         startDayButton.addEventListener("click", function () {
+          var cal = calendarTodayKey();
+          var prev = store.activeDayKey;
+          if (prev && prev !== cal) {
+            var counts = dayCounts(prev);
+            var ok = confirm(
+              formatJaMonthDay(prev) + "分のログは確定しましたか？（完了" + counts.done + "件・未完了" + counts.todo + "件）\n" +
+              "OKで" + formatJaMonthDay(cal) + "分を開始します。"
+            );
+            if (!ok) return;
+          }
           startCalendarToday();
         });
 
